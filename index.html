@@ -185,9 +185,41 @@
       font-size: 14px; border: 2px solid transparent; background: transparent; cursor: pointer; border-radius: 16px; font-weight: 800; color: var(--ink-2);
       transition: background .2s, color .2s, border-color .2s; position: relative; white-space: nowrap; flex-shrink: 0;
     }
-    .app-nav button img { width: 34px; height: 34px; object-fit: contain; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+    .app-nav button img { width: 48px; height: 48px; margin: -4px 0 -2px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(30,58,95,.16)); }
     .app-nav button:hover { background: var(--line-2); color: var(--ink); }
-    .app-nav button:hover img { transform: translateY(-3px) rotate(-8deg) scale(1.08); }
+
+    /* ---------- 導覽圖示小動態 ----------
+       滑過（手機是點）或切換到該頁時，每個圖示做自己的小動作；
+       有未讀訊息／到貨通知時，對應圖示每隔幾秒提醒一次 */
+    .app-nav button { animation: nav-in .5s cubic-bezier(.3,1.6,.5,1) backwards; }
+    .app-nav button:nth-child(2) { animation-delay: .06s; }
+    .app-nav button:nth-child(3) { animation-delay: .12s; }
+    .app-nav button:nth-child(4) { animation-delay: .18s; }
+    .app-nav button:nth-child(5) { animation-delay: .24s; }
+    .app-nav button:nth-child(6) { animation-delay: .30s; }
+    .app-nav button:nth-child(7) { animation-delay: .36s; }
+    @keyframes nav-in { from { opacity: 0; transform: translateY(10px) scale(.8); } to { opacity: 1; transform: none; } }
+
+    #nav-products:hover img, #nav-products.active img { animation: ic-search .8s ease-in-out; }
+    #nav-match:hover img, #nav-match.active img { animation: ic-clap .7s ease-in-out; }
+    #nav-favorites:hover img, #nav-favorites.active img { animation: ic-beat .8s ease-in-out; }
+    #nav-orders:hover img, #nav-orders.active img { animation: ic-hop .7s cubic-bezier(.3,1.4,.5,1); }
+    #nav-contact:hover img, #nav-contact.active img { animation: ic-pop .6s cubic-bezier(.3,1.6,.5,1); }
+    #nav-restock:hover img, #nav-restock.active img { animation: ic-ring .9s ease-in-out; transform-origin: 50% 12%; }
+    #nav-admin:hover img { animation: ic-spin .9s cubic-bezier(.4,1.4,.5,1); }
+    /* 有通知時：鈴鐺每 3 秒搖一下、對話泡泡每 3 秒彈一下 */
+    #nav-restock:has(.badge:not([style*="none"])) img { animation: ic-ring-loop 3s ease-in-out infinite; transform-origin: 50% 12%; }
+    #nav-contact:has(.badge:not([style*="none"])) img { animation: ic-pop-loop 3s ease-in-out infinite; }
+
+    @keyframes ic-search { 0%,100% { transform: none; } 25% { transform: translate(-3px,-3px) rotate(-12deg); } 50% { transform: translate(3px,-1px) rotate(8deg); } 75% { transform: translate(-1px,2px) rotate(-4deg); } }
+    @keyframes ic-clap { 0%,100% { transform: none; } 30% { transform: scale(.82,1.08) rotate(-6deg); } 55% { transform: scale(1.14,.94) rotate(4deg); } 80% { transform: scale(.97) rotate(-2deg); } }
+    @keyframes ic-beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(.95); } 45% { transform: scale(1.14); } 60% { transform: scale(1); } }
+    @keyframes ic-hop { 0%,100% { transform: none; } 20% { transform: scale(1.12,.86); } 50% { transform: translateY(-10px) scale(.94,1.08) rotate(-6deg); } 75% { transform: scale(1.08,.92); } }
+    @keyframes ic-pop { 0%,100% { transform: none; } 35% { transform: scale(1.2) rotate(-8deg); } 65% { transform: scale(.94) rotate(4deg); } }
+    @keyframes ic-ring { 0%,100% { transform: none; } 15% { transform: rotate(22deg); } 30% { transform: rotate(-18deg); } 45% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } }
+    @keyframes ic-spin { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+    @keyframes ic-ring-loop { 0%,30%,100% { transform: none; } 5% { transform: rotate(22deg); } 10% { transform: rotate(-18deg); } 15% { transform: rotate(12deg); } 20% { transform: rotate(-8deg); } 25% { transform: rotate(4deg); } }
+    @keyframes ic-pop-loop { 0%,20%,100% { transform: none; } 7% { transform: scale(1.2) rotate(-8deg); } 14% { transform: scale(.94) rotate(4deg); } }
     .app-nav button.active { background: var(--herb-l); color: var(--herb-d); border-color: var(--herb); }
     .app-nav button.active::after {
       content: ''; position: absolute; left: 50%; bottom: -7px; width: 22px; height: 8px; margin-left: -11px; border-radius: var(--r-pill);
@@ -482,7 +514,7 @@
       .app-nav { flex-wrap: nowrap !important; overflow-x: auto !important; padding: 2px 2px 10px; justify-content: flex-start; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100vw; min-width: 0; gap: 6px; -ms-overflow-style: none; scrollbar-width: none; }
       .app-nav::-webkit-scrollbar { display: none; }
       .app-nav button { flex: 0 0 auto !important; min-width: 78px; padding: 6px 6px 4px; font-size: 13px; }
-      .app-nav button img { width: 30px; height: 30px; }
+      .app-nav button img { width: 42px; height: 42px; }
       .top-bar-actions { justify-content: space-between; width: 100%; padding: 0 4px; box-sizing: border-box; flex-wrap: nowrap; gap: 8px; }
       .top-bar-actions #welcome-message { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       #cart-btn { padding: 8px 14px; font-size: 15px; }
@@ -620,13 +652,13 @@
     <div class="sticky-nav-wrapper">
         <div class="top-bar">
           <div class="app-nav">
-            <button type="button" id="nav-products" class="active" onclick="switchView('products')"><img src="./icon-list.png" alt="首頁"> <span class="nav-text">首頁/搜尋</span></button>
-            <button type="button" id="nav-match" onclick="switchView('match')"><img src="https://cdn-icons-png.flaticon.com/512/3062/3062295.png" alt="缺藥媒合"> <span class="nav-text">缺藥媒合</span></button>
-            <button type="button" id="nav-favorites" onclick="switchView('favorites')"><img src="./icon-fav.png" alt="最愛"> <span class="nav-text">我的最愛</span></button>
-            <button type="button" id="nav-orders" onclick="switchView('orders')"><img src="./icon-order.png" alt="訂單"> <span class="nav-text">我的訂單</span></button>
-            <button type="button" id="nav-contact" onclick="switchView('contact')"><img src="./icon-contact.png" alt="客服"> <span class="nav-text">聯絡客服</span> <span id="msg-badge" class="badge" style="display:none;">0</span></button>
-            <button type="button" id="nav-restock" onclick="switchView('restock')"><img src="./icon-restock.png" alt="通知"> <span class="nav-text">貨到通知</span> <span id="restock-badge" class="badge" style="display:none;">0</span></button>
-            <button type="button" id="nav-admin" style="display:none;" onclick="goToAdmin()"><img src="./icon-admin.png" alt="管理後台"> <span class="nav-text" style="color:#f57c00;">管理後台</span></button>
+            <button type="button" id="nav-products" class="active" onclick="switchView('products')"><img src="./deco-nav-search.webp" alt="首頁"> <span class="nav-text">首頁/搜尋</span></button>
+            <button type="button" id="nav-match" onclick="switchView('match')"><img src="./deco-nav-match.webp" alt="缺藥媒合"> <span class="nav-text">缺藥媒合</span></button>
+            <button type="button" id="nav-favorites" onclick="switchView('favorites')"><img src="./deco-nav-fav.webp" alt="最愛"> <span class="nav-text">我的最愛</span></button>
+            <button type="button" id="nav-orders" onclick="switchView('orders')"><img src="./deco-nav-order.webp" alt="訂單"> <span class="nav-text">我的訂單</span></button>
+            <button type="button" id="nav-contact" onclick="switchView('contact')"><img src="./deco-nav-contact.webp" alt="客服"> <span class="nav-text">聯絡客服</span> <span id="msg-badge" class="badge" style="display:none;">0</span></button>
+            <button type="button" id="nav-restock" onclick="switchView('restock')"><img src="./deco-nav-restock.webp" alt="通知"> <span class="nav-text">貨到通知</span> <span id="restock-badge" class="badge" style="display:none;">0</span></button>
+            <button type="button" id="nav-admin" style="display:none;" onclick="goToAdmin()"><img src="./deco-nav-admin.webp" alt="管理後台"> <span class="nav-text" style="color:#f57c00;">管理後台</span></button>
           </div>
           <div class="top-bar-actions">
             <span id="welcome-message">歡迎</span>
