@@ -1015,8 +1015,36 @@
         if(viewName === 'products' || viewName === 'favorites') { filterProducts(); } else if (viewName === 'match') { loadMatchRequests(); } else if (viewName === 'orders') { loadOrders(); } else if (viewName === 'contact') { loadMyMessages(); }
     }
 
-    async function callGasAPI(data, loadingElementId) { if(loadingElementId) document.getElementById(loadingElementId).style.display = 'block'; try { const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(data) }); const result = await res.json(); if(loadingElementId) document.getElementById(loadingElementId).style.display = 'none'; return result;} catch (err) { if(loadingElementId) document.getElementById(loadingElementId).style.display = 'none'; alert('連線失敗'); } }
-    async function callGasAPISilent(data) { try { const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(data) }); return await res.json(); } catch(e) { return {success: false, message: '網路連線異常'}; } }
+    // 登入通行證：登入成功時由後端發給，之後每個動作都會附上，後端才知道是哪家藥局
+    let sessionToken = ''; let renewingSession = null;
+
+    async function postGas(data, isRetry = false) {
+        const usedToken = sessionToken;
+        const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(usedToken ? { ...data, token: usedToken } : data) });
+        const result = await res.json();
+        // 頁面開太久、通行證過期：自動重新登入一次再重送，使用者不會察覺
+        if (result && result.code === 'LOGIN' && !isRetry && (sessionToken !== usedToken || await renewSession())) return postGas(data, true);
+        return result;
+    }
+    // 同時有好幾個動作過期時，只重新登入一次
+    function renewSession() {
+        if (!currentUser.username || !currentPassword) return Promise.resolve(false);
+        if (!renewingSession) {
+            renewingSession = fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'login', username: currentUser.username, password: currentPassword }) })
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.success && res.token) { sessionToken = res.token; return true; }
+                    if (res && /^帳號/.test(res.message || '')) { alert('登入已失效，請重新登入。\n' + (res.message || '')); logout(); }   // 密碼改過或帳號被停用
+                    return false;
+                })
+                .catch(() => false)
+                .finally(() => { renewingSession = null; });
+        }
+        return renewingSession;
+    }
+
+    async function callGasAPI(data, loadingElementId) { if(loadingElementId) document.getElementById(loadingElementId).style.display = 'block'; try { const result = await postGas(data); if(loadingElementId) document.getElementById(loadingElementId).style.display = 'none'; return result;} catch (err) { if(loadingElementId) document.getElementById(loadingElementId).style.display = 'none'; alert('連線失敗'); } }
+    async function callGasAPISilent(data) { try { return await postGas(data); } catch(e) { return {success: false, message: '網路連線異常'}; } }
 
     function openNewsDetail(encId) { 
         let id = decodeURIComponent(encId); const news = allNewsData.find(n => String(n.id) === String(id)); if(!news) return; 
@@ -1052,15 +1080,21 @@
         if(btn) { btn.innerText = origText; btn.disabled = false; btn.style.background = ""; }
 
         if (res && res.success) { 
-            localStorage.setItem('app_user', u); localStorage.setItem('app_pass', p); currentUser.username = u; currentUser.pharmacyName = res.pharmacyName; currentUser.role = res.role || ''; currentUser.contact = res.contact || ''; currentPassword = p; 
+            sessionToken = res.token || ''; localStorage.setItem('app_user', u); localStorage.setItem('app_pass', p); currentUser.username = u; currentUser.pharmacyName = res.pharmacyName; currentUser.role = res.role || ''; currentUser.contact = res.contact || ''; currentPassword = p; 
             try { if (res.cart) { cart = typeof res.cart === 'string' ? JSON.parse(res.cart) : res.cart; } else { let savedCart = localStorage.getItem('cart_' + currentUser.username); cart = savedCart ? JSON.parse(savedCart) : []; } if (!Array.isArray(cart)) cart = []; } catch(e) { cart = []; }
             saveCart(); updateOnlineCount(); document.getElementById('login-screen').style.display = 'none'; document.getElementById('app-container').style.display = 'block'; document.getElementById('welcome-message').innerText = `${res.pharmacyName}`; 
-            if (currentUser.role === '管理員' || u === 'prompt') { document.getElementById('nav-admin').style.display = 'flex'; localStorage.setItem('admin_token', 'verified'); } else { document.getElementById('nav-admin').style.display = 'none'; localStorage.removeItem('admin_token'); }
+            if (currentUser.role === '管理員' || u === 'prompt') { document.getElementById('nav-admin').style.display = 'flex'; } else { document.getElementById('nav-admin').style.display = 'none'; }
             switchView('products'); loadInitialData(); checkNewMessages(); 
         } else { alert(res.message); localStorage.removeItem('app_user'); localStorage.removeItem('app_pass'); }
     }
     
-    function goToAdmin() { const encodedP = btoa(encodeURIComponent(currentPassword)); const ssoUrl = GAS_URL + '?u=' + encodeURIComponent(currentUser.username) + '&p=' + encodedP; window.open(ssoUrl, '_blank'); }
+    // 先開好分頁再拿票（等拿到票才開，瀏覽器會當成彈出視窗擋掉）。票 2 分鐘內有效，密碼不會出現在網址裡
+    async function goToAdmin() {
+        const tab = window.open('', '_blank');
+        const res = await callGasAPISilent({ action: 'getAdminTicket' });
+        const url = GAS_URL + (res && res.success ? '?t=' + encodeURIComponent(res.ticket) : '');   // 沒拿到票就開後台登入畫面
+        if (tab) tab.location.href = url; else location.href = url;
+    }
 
     async function doRegister(btn) { 
         const name = document.getElementById('reg-pharmacy').value; const contact = document.getElementById('reg-contact').value; const user = document.getElementById('reg-username').value; const pass = document.getElementById('reg-password').value; 
